@@ -414,19 +414,48 @@ ESM/CJS 使用 `import Modal from 'bootstrap/js/dist/modal'`，需要宿主解�
 
 ## 同步到 Composer 资源包
 
-**尚未接线。** 同族的 `xq-click-captcha` 用本机 `.githooks/pre-push` 在推 `v*` 标签时把 `dist/{js,css}` 镜像到 `xqkeji/xq-res-click-captcha` 的 `src/`，PHP 站点引用的 `/asset/xq-click-captcha/…` 因此不需要手工同步。本仓库目前没有 `.githooks/`，也不存在对应的 `xq-res-image-captcha` 仓库——需要 PHP 站点直接引静态目录时，照 `xq-click-captcha` 补这三处：
+推 `v*` 标签时，本机的 `.githooks/pre-push` 会把 `dist/` 的浏览器产物镜像到
+[`xqkeji/xq-res-image-captcha`](https://github.com/xqkeji/xq-res-image-captcha) 的 `src/`（js + css），提交并推到它的 `main`，
+PHP 站点引的 `/asset/xq-image-captcha/…` 因此不需要手工同步。
 
-1. 新建 `xqkeji/xq-res-image-captcha` 仓库（Packagist 上注册为 `xkeji/xq-res-image-captcha`）。
-2. 拷一份 `.githooks/pre-push`，把里面的资源包目录名与仓库名从 `click` 改成 `image`。
-3. `package.json` 的 `prepare` 里挂上 `git config --local core.hooksPath .githooks`，并 `git config --local core.hooksPath .githooks` 生效一次。
+放在本地钩子而不是 CI，是为了**不在任何仓库里存跨仓写权限的 token**：CI 的 `GITHUB_TOKEN` 推不动别的仓库，
+要走跨仓只能塞 PAT；本地钩子直接用你机器上已有的 git 凭据。
 
-放在本地钩子而不是 CI，是为了**不在任何仓库里存跨仓写权限的 token**：CI 的 `GITHUB_TOKEN` 推不动别的仓库，本地钩子直接用机器上已有的 git 凭据。
+钩子由 `package.json` 的 `prepare` 在 `npm install` 时自动挂上（不在 git 仓库里会静默跳过）；没生效就手工补一次：
+
+```bash
+git config --local core.hooksPath .githooks
+git push origin v<版本>          # 推 v* 标签即触发同步
+```
+
+钩子的行为：
+
+- **只拦推标签**：`git push` 分支、普通提交不触发；删标签（`local_oid` 全 0）也跳过。git 没有 `pre-tag` 钩子，
+  而本地 `git tag` 不等于发布（你可能只打不推），所以拦的是 push。
+- **先构建再拷**：本包 `dist/` 不入库，钩子跑一次 `npm run build`；构建失败就中止本次 push。
+- **按目录镜像**：`dist/{js,css,images}` 里本包有哪几类就同步哪几类（本包出 `js` + `css`），资源包 `src/` 下
+  多余的文件一并清掉，两边逐字节对应；某类目录为空时直接中止，不会把资源包清空。
+- **只推 commit、不打标签**：Packagist 只认 tag 出新版，资源包的版本仍由你手工 `git tag` 开闸
+  （仓库上挂 Packagist 的 `push` webhook 后，同步 commit 只会让 `dev-main` 前进）。
+- **有差异才提交**：判过 `git diff` 再提交，产物没变就不留空提交。
+- **保护性中止**（都直接挡下这次 push，避免静默漂移）：找不到资源包目录、它的 `origin` 不是 `xq-res-image-captcha`
+  （防推错仓库）、工作区有未提交改动或有未跟踪文件、有本地未推送的提交（免得把别人的 WIP 一起推上去）、
+  不在 `main` 分支或处于游离 HEAD、拷贝/提交/推送任一步失败。
+  干净与否按 `git diff --name-only HEAD` 的**内容**判定，不用 `git status`：`core.autocrlf=true` 下 `cp` 写进去的
+  LF 文件会让 `status` 长期虚报 `M`（`diff` 却判无差异），拿它当门会把之后每次推送都拦死。
+- 逃生阀：`XQ_SKIP_RES=1 git push --tags`（补打历史标签、离线时用）；目录不同时 `XQ_RES_DIR=/绝对路径/xq-res-image-captcha`。
 
 ## 发布前检查
 
-本仓库当前仍是 `private: true`、版本 `0.1.0`，且 `repository` 指向的 `github.com/xqkeji/xq-image-captcha` 尚未创建。发布需要：
+仓库与包都已就位：GitHub 上 `xqkeji/xq-image-captcha` 已建（当前零 ref，本地 `main` 是首个分支），
+npm 包已建并挂上 Trusted Publishing（OIDC），`private` 已去除，版本定为 `2.1.0`。剩下的开闸动作：
 
-1. 建仓库并首次提交（`npm run typecheck && npm run build && npm run html` 先过一遍）。
-2. 去掉 `private: true`、定版本号、核对 `npm pack` 的文件清单只有 `dist/`。
-3. 开启 npm Trusted Publishing（OIDC），GitHub 仓库的 `id-token: write` 已在 workflow 里。
-4. 推 `v*` 标签触发 `.github/workflows/npm-publish.yml`。
+1. `npm run typecheck && npm run build && npm run html` 三链全绿，再核对 `npm pack` 的文件清单只有 `dist/`
+   加上 `README.md` / `LICENSE` / `package.json`。
+2. `git push -u origin main`（这一步不动资源包）。
+3. `git tag -a v2.1.0 -m "..."` 后 `git push origin v2.1.0` —— 标签同时触发
+   `.github/workflows/npm-publish.yml`（npm 发布，workflow 已带 `id-token: write`）和本机
+   `.githooks/pre-push`（产物同步到 `xq-res-image-captcha`）。
+4. 资源包已提交 [Packagist](https://packagist.org/packages/xqkeji/xq-res-image-captcha) 并收录 `v1.0.1`
+   （指向首个提交，产物 banner 还是 `v0.1.0`）；首次推标签的同步 commit 修好产物后，要再手工给资源包补打一个
+   `v1.0.x` 标签才发得出正确版本。`repo.packagist.org` 的索引还在追，追上前 `composer require` 会报找不到包。

@@ -64,9 +64,12 @@
 
 ## 8. 发布
 
-- 仓库已 `git init` 并把 `origin` 指向 `https://github.com/xqkeji/xq-image-captcha.git`；`.githooks/pre-push`（推 `v*` 标签时同步产物到 Composer 资源包）与 `package.json` 的 `prepare` 脚本已按 `xq-click-captcha` 同构接好。但 **`xq-res-image-captcha` 资源包仓库还不存在**，推标签前要么先建它，要么用 `XQ_SKIP_RES=1 git push --tags` 跳过同步。
+- 仓库已 `git init` 并把 `origin` 指向 `https://github.com/xqkeji/xq-image-captcha.git`；`.githooks/pre-push`（推 `v*` 标签时同步产物到 Composer 资源包）与 `package.json` 的 `prepare` 脚本已按 `xq-click-captcha` 同构接好，钩子内容与 click 版逐行只差 10 处包名，入库模式 `100755`，本仓 `core.hooksPath=.githooks` 已生效。
+- **同步只由「推 `v*` 标签」触发**：`git commit` 和 `git push origin main` 都不动资源包（钩子读 stdin，没有 `refs/tags/v*` 就 `exit 0`）；GitHub Actions 的 `npm-publish.yml` 里也没有任何 res 步骤——click / slide / image 三个包都是这个形状。临时跳过用 `XQ_SKIP_RES=1 git push --tags`，改位置用 `XQ_RES_DIR`。
+- 资源包 `F:\docker\code\xq-res\xq-res-image-captcha` 已建好（origin 指向 GitHub、`main` 分支、工作树干净，远端已有 `main` 与 `v1.0.1`）。钩子的五道门（`.git` 存在 / origin 名字对得上 / 工作树干净 / 无未推提交 / 在 main）当前全绿，沙箱克隆实测跑通：重新构建 → 拷 `dist/js` + `dist/css` → commit `chore: sync xq-image-captcha v2.1.0 产物` → 推 origin，退出码 0，落库 blob 与 `dist/` 逐字节一致。
+- 但 res 里现在的产物是版本升到 `2.1.0` **之前**拷的，banner 还写着 `xq-image-captcha v0.1.0`（远端 `v1.0.1` 指的就是这份）。首次推标签的同步 commit 会自动改掉它，**但 Packagist 出新版仍需人工给 res 再打一个 tag**（钩子按设计只推 commit 不打标签，click 那边是靠 `v1.0.x` 一路跟着产物）。packagist 侧 `xqkeji/xq-res-image-captcha` **已提交并收录**（包页有 `dev-main` + `v1.0.1`，`v1.0.1` → `6bc82fc`，即 banner 还写着 `v0.1.0` 的那份），但 composer 实际查询的 `repo.packagist.org` 镜像此刻 p2 与 `search.json` 仍返 404（索引还没追上，同族的 `xq-res-click-captcha` 在同一镜像返 200）——索引追上前 `composer require` 会报找不到包。
 - `git add` 这个钩子要带 `--chmod=+x`（本机 `core.filemode=false`，否则入库成 100644，钩子在 CI/别人机器上不执行）。
 - npm 包已建（`0.0.0-stage` / `0.0.0` 是 `setup-npm-trusted-publish` 的占位版本），GitHub Trusted Publisher 在 2026-12-16 注册——npm 侧若还没跑成功一次发布，配置 **2 天后过期（2026-12-18）**。`private` 已删、版本定为 `2.1.0`（与 click 2.1.6 / slide 2.1.5 同代）。**AI 不要自行改版本号、打标签或推送**；发布前由人工放行。
-- 首次真正的发布要走 `v2.1.0` 标签触发的 GitHub Actions；本机到 github.com 的 443 连接不稳定（一次 `ls-remote` 返回空 ref、下一次超时），远端 ref 状态需人工核。
+- 首次真正的发布要走 `v2.1.0` 标签触发的 GitHub Actions。远端已核：`xqkeji/xq-image-captcha` 仓库存在且 **零 ref**（`git ls-remote origin` 空输出），本地 `main` 是首个分支；本机到 github.com 的 443 时通时断，`ls-remote` 失败就重试而不是改判成仓库不存在。
 - 定版本号前先查本地 tag、远端 tag 和 npm 上已存在的版本。
 - 许可是双许可（AGPL-3.0-only **或** xqkeji 商业许可），`package.json` 的 `license` 字段与 `LICENSE` 文件要保持一致，别单方面改成纯 AGPL。
