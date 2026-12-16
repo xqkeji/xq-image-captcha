@@ -72,5 +72,6 @@
 - `git add` 这个钩子要带 `--chmod=+x`（本机 `core.filemode=false`，否则入库成 100644，钩子在 CI/别人机器上不执行）。
 - npm 包已建（`0.0.0-stage` / `0.0.0` 是 `setup-npm-trusted-publish` 的占位版本），GitHub Trusted Publisher 在 2026-12-16 注册并已跑成功一次 `v2.1.0` 发布——OIDC 链路验证通过，先前那条「没发过一次配置会在 2026-12-18 过期」的风险不再存在。`private` 已删、版本定为 `2.1.0`（与 click 2.1.6 / slide 2.1.5 同代）。**AI 不要自行改版本号、打标签或推送**；发布前由人工放行。
 - `v2.1.0` 已发布：GitHub 远端 `main` = `2d84386` + 标签 `v2.1.0`，Actions 跑完后 npm `latest` = `2.1.0`，带 SLSA provenance 与 `gitHead`（占位版本没有）；发布产物由 CI 从标签提交构建，本地 `dist/` 不入库也不影响。本机到 github.com 的 443 时通时断，`ls-remote` / `push` 失败就**重试**（曾连续 4 次 reset/timeout 才推上标签）而不是改判成仓库不存在；`npm view` 读的是会滞后约 2 分钟的 CDN 边缘，核对发布结果直接查 `https://registry.npmjs.org/<pkg>`。
+- 每次发版在 `CHANGELOG.md` 顶部补一条（还没发布的改动记在 `## [未发布]` 里，发版时改成版本号），条目内容取自该 tag 的 annotated message；README 的「更新日志」章节指向它。同族四个仓（core / click / slide / image）都有同一份，改产物行为时别忘了同步写。
 - 定版本号前先查本地 tag、远端 tag 和 npm 上已存在的版本。
 - 许可是双许可（AGPL-3.0-only **或** xqkeji 商业许可），`package.json` 的 `license` 字段与 `LICENSE` 文件要保持一致，别单方面改成纯 AGPL。
