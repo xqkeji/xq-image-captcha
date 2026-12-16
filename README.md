@@ -448,15 +448,19 @@ git push origin v<版本>          # 推 v* 标签即触发同步
 
 ## 发布前检查
 
-仓库与包都已就位：GitHub 上 `xqkeji/xq-image-captcha` 已建（当前零 ref，本地 `main` 是首个分支），
-npm 包已建并挂上 Trusted Publishing（OIDC），`private` 已去除，版本定为 `2.1.0`。剩下的开闸动作：
+`2.1.0` 已按下列流程发出去了（npm `latest=2.1.0`，带 SLSA provenance；资源包同步产物并已打 `v1.0.2`）。
+下一次发布同样是这样：
 
 1. `npm run typecheck && npm run build && npm run html` 三链全绿，再核对 `npm pack` 的文件清单只有 `dist/`
    加上 `README.md` / `LICENSE` / `package.json`。
-2. `git push -u origin main`（这一步不动资源包）。
-3. `git tag -a v2.1.0 -m "..."` 后 `git push origin v2.1.0` —— 标签同时触发
+2. 定版本号前先查本地 tag、远端 tag 和 npm 上已有的版本；提交后 `git push origin main`（这一步不动资源包）。
+3. `git tag -a v<版本> -m "..."` 后 `git push origin v<版本>` —— 标签同时触发
    `.github/workflows/npm-publish.yml`（npm 发布，workflow 已带 `id-token: write`）和本机
    `.githooks/pre-push`（产物同步到 `xq-res-image-captcha`）。
-4. 资源包已提交 [Packagist](https://packagist.org/packages/xqkeji/xq-res-image-captcha) 并收录 `v1.0.1`
-   （指向首个提交，产物 banner 还是 `v0.1.0`）；首次推标签的同步 commit 修好产物后，要再手工给资源包补打一个
-   `v1.0.x` 标签才发得出正确版本。`repo.packagist.org` 的索引还在追，追上前 `composer require` 会报找不到包。
+4. 钩子只往资源包推 commit，**Packagist 出新版要再手工给资源包补打一个 `v1.0.x` 标签**。
+   核对发布结果时读 `https://registry.npmjs.org/xq-image-captcha` 而不是 `npm view`（后者走会滞后的 CDN 边缘）。
+
+## 更新日志
+
+历史变更见 [CHANGELOG.md](CHANGELOG.md)（Keep a Changelog 格式，每次发版顶部补一条，未发布的改动记在 `[未发布]`）。
+
