@@ -1,0 +1,66 @@
+{
+  "name": "xq-image-captcha",
+  "version": "2.1.0",
+  "type": "module",
+  "description": "图像字符验证码前端组件（TypeScript + SCSS），弹窗作答 + 令牌两次校验，配套 xqkeji/xq-app-admin 的 captchadata / captchacheck 接口",
+  "author": "xqkeji.cn",
+  "license": "AGPL-3.0-only OR LicenseRef-xqkeji-commercial",
+  "homepage": "https://xqkeji.cn/demo/xq-image-captcha",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xqkeji/xq-image-captcha.git"
+  },
+  "keywords": [
+    "HTML5",
+    "JavaScript",
+    "TypeScript",
+    "Captcha",
+    "ImageCaptcha",
+    "图像验证码"
+  ],
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.mjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./dist/*": "./dist/*"
+  },
+  "scripts": {
+    "prepare": "git config --local core.hooksPath .githooks || exit 0",
+    "dev": "vite serve src/",
+    "html": "vite build src/",
+    "build": "npx unbuild && npm run convert && npm run min-js && npm run sass && npm run min-css && npx xq-banner",
+    "convert": "esbuild ./src/ts/index.ts --outfile=./dist/js/xq-image-captcha.js --bundle",
+    "min-js": "uglifyjs ./dist/js/xq-image-captcha.js -m -o ./dist/js/xq-image-captcha.min.js",
+    "sass": "sass ./src/styles/index.scss ./dist/css/xq-image-captcha.css",
+    "min-css": "cleancss -o ./dist/css/xq-image-captcha.min.css ./dist/css/xq-image-captcha.css",
+    "banner": "xq-banner html",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview src/"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.3",
+    "xq-captcha-core": "^2.2.0",
+    "xq-util": "^1.0.4"
+  },
+  "devDependencies": {
+    "@types/bootstrap": "^5.2.10",
+    "clean-css-cli": "^5.6.2",
+    "esbuild": "^0.27.0",
+    "sass": "^1.80.0",
+    "typescript": "^5.6.0",
+    "uglify-js": "^3.17.4",
+    "unbuild": "^1.1.1",
+    "vite": "^8.0.0",
+    "vite-plugin-xq-cp-dep": "^1.1.1",
+    "vite-plugin-xq-include": "^1.1.1",
+    "xq-banner": "^1.0.10"
+  }
+}

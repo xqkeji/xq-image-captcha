@@ -1,0 +1,33 @@
+// 舞台定位、尺寸、圆角、间距等已交给 Bootstrap utilities；
+// 这里只保留组件特有的交互状态与反馈条浮层。
+.xq-captcha-image {
+  touch-action: manipulation;
+}
+
+// 只有「点图换一张」真的绑上了才给手势指针，class 由 showRefresh 决定是否渲染。
+.xq-captcha-image.xq-captcha-image-refresh {
+  cursor: pointer;
+}
+
+// Bootstrap 的 alert 负责配色与圆角，这里只做覆盖定位：条浮在画布下沿，
+// 不撑高弹窗，也不吞掉画布点击（点图换一张的作用区就是这张图）。
+.xq-captcha-message {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 6;
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8125rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.xq-captcha-loading {
+  background-color: var(--bs-body-bg);
+}
+
+.xq-captcha-loading.xq-captcha-loading-error {
+  background-color: transparent;
+}

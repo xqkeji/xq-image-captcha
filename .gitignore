@@ -1,0 +1,8 @@
+/node_modules/
+/dist/
+/html/
+# vite-plugin-xq-cp-dep 在构建期把依赖包整份拷进 src/public/，属生成物
+/src/public/
+*.log
+.DS_Store
+/.workbuddy/memory/
