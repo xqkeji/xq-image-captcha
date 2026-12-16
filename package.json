@@ -1,6 +1,6 @@
 {
   "name": "xq-image-captcha",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "type": "module",
   "description": "图像字符验证码前端组件（TypeScript + SCSS），弹窗作答 + 令牌两次校验，配套 xqkeji/xq-app-admin 的 captchadata / captchacheck 接口",
   "author": "xqkeji.cn",
@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "bootstrap": "^5.3.3",
-    "xq-captcha-core": "^2.2.0",
+    "xq-captcha-core": "^2.3.0",
     "xq-util": "^1.0.4"
   },
   "devDependencies": {
